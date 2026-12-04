@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
-    "@n3ary/gtfs-adapter-cluj-napoca": "^0.3.52",
+    "@n3ary/gtfs-adapter-cluj-napoca": "^0.3.54",
     "@n3ary/gtfs-spec": "workspace:*",
     "fastify": "^5.12.8",
     "gtfs-realtime-bindings": "^1.1.1",
