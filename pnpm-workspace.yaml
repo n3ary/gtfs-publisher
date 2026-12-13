@@ -41,7 +41,10 @@ overrides:
   # admits a patched release. Each entry names the advisory it clears
   # and the path the package enters the tree by.
   #   #8  protobufjs    CVE-2026-59877 (DoS via infinite loop in
-  #                    .proto option parsing) - 7.6.4 -> 7.6.5
+  #                    .proto option parsing) - 7.6.4 -> 7.6.5.
+  #                    Floor is now 8.x: gtfs-realtime-bindings 3 is
+  #                    generated for protobufjs 8 (Reader#tag), so
+  #                    pinning the 7.x line breaks every RT decode.
   #   #9, #18-21 fast-uri host confusion / SSRF via percent-encoded
   #                    scheme, IPv6 and repeated hostname decoding
   #                    (<= 3.1.5) - 3.1.3 -> 3.1.6
@@ -82,7 +85,7 @@ overrides:
   # (< 3.1.0, stack exhaustion when copying deeply-nested values) is
   # likewise unflagged; it enters via pino-pretty, whose own range
   # (^3.0.2) already admits the patched release.
-  protobufjs: ^7.6.5
+  protobufjs: ^8.8.1
   fast-uri: ^3.1.6
   find-my-way: ^9.7.0
   brace-expansion: ^5.0.12
