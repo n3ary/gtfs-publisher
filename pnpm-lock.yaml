@@ -37,8 +37,8 @@ importers:
         specifier: ^11.4.3
         version: 11.4.3
       '@n3ary/gtfs-adapter-cluj-napoca':
-        specifier: ^0.3.56
-        version: 0.3.56
+        specifier: ^0.3.58
+        version: 0.3.58
       '@n3ary/gtfs-spec':
         specifier: workspace:*
         version: link:../../libs/spec
@@ -77,8 +77,8 @@ importers:
   apps/gtfs-static:
     dependencies:
       '@n3ary/gtfs-adapter-cluj-napoca':
-        specifier: ^0.3.56
-        version: 0.3.56
+        specifier: ^0.3.58
+        version: 0.3.58
       '@n3ary/gtfs-spec':
         specifier: workspace:*
         version: link:../../libs/spec
@@ -343,8 +343,8 @@ packages:
     resolution: {integrity: sha512-TuB0x50EoAvEX/UEWITd8Mkn3WhiTjSvbTMCLj0BhsQEl5iUzjXdA0bETEVpTk+5TGTLR6QktI9H4hLviVeaAQ==}
     engines: {node: '>=v12.0.0'}
 
-  '@n3ary/gtfs-adapter-cluj-napoca@0.3.56':
-    resolution: {integrity: sha512-2DR8M7PP8SyVcOtBQq7AOTGKZg0s+f6XN0+n8YneRF6zoK0n9hjWd4NHwkZ7ALm4rSKbULRhzmwES8BznThJJg==, tarball: https://npm.pkg.github.com/download/@n3ary/gtfs-adapter-cluj-napoca/0.3.56/bc89c21aa1f11b4741261dd8570a5c7eb7246b0d}
+  '@n3ary/gtfs-adapter-cluj-napoca@0.3.58':
+    resolution: {integrity: sha512-vrcutilKNr/elGOmNJr6UVMf5ix8TzAMM9LZOhrKaByAv+hpGGasAKkUiSlLMlhTHAJdDXLaNaKiE1ko3BJsUw==, tarball: https://npm.pkg.github.com/download/@n3ary/gtfs-adapter-cluj-napoca/0.3.58/5c0ddbe4a7f2048bd3abbcc2bbe131c9028e49dc}
     engines: {node: '>=24'}
 
   '@oxc-project/types@0.161.0':
@@ -1626,7 +1626,7 @@ snapshots:
     dependencies:
       lodash: 4.18.1
 
-  '@n3ary/gtfs-adapter-cluj-napoca@0.3.56':
+  '@n3ary/gtfs-adapter-cluj-napoca@0.3.58':
     dependencies:
       '@n3ary/gtfs-spec': link:libs/spec
       archiver: 8.0.0
