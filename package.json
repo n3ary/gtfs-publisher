@@ -1,6 +1,6 @@
 {
   "name": "neary-gtfs",
-  "version": "26.12.13-6",
+  "version": "26.12.17-1",
   "private": true,
   "type": "module",
   "description": "GTFS publisher: static + RT packages for the neary PWA.",
