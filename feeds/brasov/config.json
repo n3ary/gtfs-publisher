@@ -1,0 +1,10 @@
+{
+  "_comment": "RATBV S.A. Brasov. Plain Transitous mirror: `enhances` matches the Transitous ro.json source name 'Brasov' (mdb-2143), so the zip comes from api.transitous.org/gtfs/ro_Brasov.gtfs.zip. Do NOT override `name` - fetch-gtfs.ts builds the upstream URL from it. Upstream is the community osm2gtfs build (szjozsef/osm2gtfs, ODbL-1.0), not an operator-published feed, so the license block credits OpenStreetMap contributors. No GTFS-RT siblings in Transitous ro.json and no realtime entries in the MobilityData catalog, so feeds.json.realtime stays null and the app runs schedule-only. Add a `realtime` block here if RATBV ever publishes GTFS-RT.",
+  "id": "brasov",
+  "enhances": "Brasov",
+  "license": {
+    "spdx_identifier": "ODbL-1.0",
+    "attribution_text": "\u00a9 OpenStreetMap contributors (ODbL) - RATBV S.A. timetable data",
+    "attribution_url": "https://github.com/szjozsef/osm2gtfs"
+  }
+}
