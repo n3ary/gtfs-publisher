@@ -152,10 +152,15 @@ jobs:
         if: ${{ github.event_name == 'issues' && github.event.action == 'labeled' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Untrusted input goes through the environment, never straight
+          # into the script: an issue title is attacker-controlled, and
+          # interpolating it inline is a script-injection hole.
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
           # Best-effort comment; a failure here should not fail the job.
           # The VM has already been rebooted and verified at this point.
           set -eo pipefail
-          gh issue comment '${{ github.event.issue.number }}' \
-            --body "VM reboot triggered by \`recovery-gtfs-rt-vm\` at $(date -u +%FT%TZ). Reason: ${{ github.event.issue.title }}." \
+          gh issue comment "$ISSUE_NUMBER" \
+            --body "VM reboot triggered by \`recovery-gtfs-rt-vm\` at $(date -u +%FT%TZ). Reason: ${ISSUE_TITLE}." \
             || echo "warn: could not post issue comment (git repo may be unavailable)"
