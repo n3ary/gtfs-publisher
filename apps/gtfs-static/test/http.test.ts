@@ -14,7 +14,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { fetchJson, fetchToFile } from '../src/lib/http.ts';
+import { fetchJson, fetchJsonWithRetry, fetchToFile } from '../src/lib/http.ts';
 import {
   assertNotWafResponse,
   ZIP_MAGIC,
@@ -196,6 +196,91 @@ describe('fetchJson', () => {
     try {
       await expect(fetchJson('https://upstream.example/catalog.json'))
         .rejects.toThrow(/not valid JSON/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('fetchJsonWithRetry', () => {
+  const noSleep = async () => {};
+
+  it('retries a rate-limited 403 and returns the body once it succeeds', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('rate limited', { status: 403 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ tree: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const result = await fetchJsonWithRetry('https://api.example/tree', {}, { sleep: noSleep });
+      expect(result).toEqual({ tree: [] });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('gives up after the configured attempts and rethrows the last error', async () => {
+    const fetchMock = vi.fn(async () => new Response('nope', { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await expect(
+        fetchJsonWithRetry('https://api.example/tree', {}, { attempts: 3, sleep: noSleep }),
+      ).rejects.toThrow(/HTTP 503/);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('does NOT retry a deterministic failure (404)', async () => {
+    const fetchMock = vi.fn(async () => new Response('missing', { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await expect(
+        fetchJsonWithRetry('https://api.example/tree', {}, { sleep: noSleep }),
+      ).rejects.toThrow(/HTTP 404/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('does NOT retry a WAF page (the guard must fail loudly, not quietly wait)', async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(CF_CHALLENGE, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await expect(
+        fetchJsonWithRetry('https://api.example/tree', {}, { sleep: noSleep }),
+      ).rejects.toThrow(/WAF/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reports each retry through onRetry with a growing backoff', async () => {
+    const fetchMock = vi.fn(async () => new Response('rate limited', { status: 429 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const seen: number[] = [];
+    try {
+      await expect(
+        fetchJsonWithRetry('https://api.example/tree', {}, {
+          attempts: 3,
+          baseDelayMs: 1000,
+          sleep: noSleep,
+          onRetry: ({ delayMs }) => seen.push(delayMs),
+        }),
+      ).rejects.toThrow(/HTTP 429/);
+      expect(seen).toHaveLength(2);
+      expect(seen[1]).toBeGreaterThan(seen[0]);
     } finally {
       vi.unstubAllGlobals();
     }
