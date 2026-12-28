@@ -1,4 +1,4 @@
-<!-- synced from n3ary/standards@4175a47 on 2026-07-11 -->
+<!-- synced from n3ary/standards@fd7bdec on 2026-12-28 -->
 <!-- do not edit locally; run scripts/vendor-standards.mjs to update -->
 
 # Documentation
