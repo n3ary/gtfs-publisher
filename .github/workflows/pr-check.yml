@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   pr-check:
-    uses: n3ary/actions/.github/workflows/pr-check.yml@v24
+    uses: n3ary/actions/.github/workflows/pr-check.yml@v25
 
   validate:
     runs-on: ubuntu-latest
