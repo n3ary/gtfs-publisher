@@ -108,6 +108,15 @@ jobs:
         env:
           TRANZY_API_KEY: ${{ secrets.TRANZY_API_KEY || '' }}
           SKIP_ADAPTER_DRY_RUN: ${{ secrets.TRANZY_API_KEY == '' && '1' || '' }}
+          # mdb-rt.ts sends `Authorization: Bearer $GITHUB_TOKEN` when the
+          # var is set, and falls back to unauthenticated api.github.com
+          # calls when it is not. Unauthenticated requests are capped at
+          # 60/hour per source IP, and GitHub-hosted runner IPs are shared,
+          # so the MDB catalog tree fetch intermittently dies with
+          # `HTTP 403` and takes the whole pipeline down with it
+          # (seen 2026-12-28 on this workflow and on the daily run).
+          # With the token the cap is 5000/hour for this repo.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -n "${TRANZY_API_KEY:-}" ]; then
             echo "[ci] feed secrets present - running full pipeline."
