@@ -30,6 +30,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # One grouped PR per ecosystem instead of one per package.
+    # Every bump rewrites pnpm-lock.yaml, so N separate PRs
+    # conflict with each other the moment one of them lands and
+    # strict branch protection then forces a rebase-and-wait
+    # cycle per PR. Majors stay ungrouped so they still get an
+    # individual review; security updates are never grouped
+    # (Dependabot only applies groups to version updates).
+    groups:
+      npm-minor-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     registries:
       - github-npm
 
@@ -38,3 +52,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # One grouped PR per ecosystem instead of one per package.
+    # Every bump rewrites pnpm-lock.yaml, so N separate PRs
+    # conflict with each other the moment one of them lands and
+    # strict branch protection then forces a rebase-and-wait
+    # cycle per PR. Majors stay ungrouped so they still get an
+    # individual review; security updates are never grouped
+    # (Dependabot only applies groups to version updates).
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
