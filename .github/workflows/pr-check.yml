@@ -4,7 +4,7 @@
 # Validates every PR: shared ASCII + standards-drift checks, repo-specific
 # build + test + pipeline smoke. Never pushes to the branch.
 #
-# Trigger:     pull_request
+# Trigger:     pull_request + merge_group (merge queue)
 # Permissions: contents: read, packages: read
 # Secrets:     NPM_TOKEN, TRANZY_API_KEY (optional, for pipeline smoke)
 # Owner:       @ciotlosm
@@ -14,6 +14,11 @@ name: '[check] PR validation (on PR)'
 
 on:
   pull_request:
+    branches: [main]
+  # Required so the merge queue can re-run these checks on the merged
+  # state. Without a merge_group trigger, a queued PR waits for a
+  # status check that is never reported and the entry times out.
+  merge_group:
     branches: [main]
 
 # Shared PR-check lives in n3ary/actions. The shared wrapper
@@ -44,7 +49,10 @@ jobs:
       - name: Checkout PR branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.head_ref }}
+          # head_ref is empty under merge_group, so fall back to the
+          # queue branch (gh-readonly-queue/...) - the merged state the
+          # queue wants validated.
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -81,7 +89,7 @@ jobs:
               apps/*/tsconfig.json|libs/*/tsconfig.json) : ;;
               *) NON_META="$NON_META $f" ;;
             esac
-          done < <(git diff --name-only "origin/${{ github.base_ref }}"...HEAD)
+          done < <(git diff --name-only "origin/${{ github.base_ref || 'main' }}"...HEAD)
           if [ -z "$NON_META" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "reason=metadata-only diff" >> "$GITHUB_OUTPUT"
