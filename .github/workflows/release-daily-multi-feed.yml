@@ -77,6 +77,11 @@ jobs:
           # Add a new env line here whenever a new feed's adapter
           # requires a new secret.
           TRANZY_API_KEY: ${{ secrets.TRANZY_API_KEY }}
+          # Same reason as pr-check.yml: without this the MDB catalog
+          # tree fetch in mdb-rt.ts runs unauthenticated and hits the
+          # 60/hour shared-runner rate limit (`HTTP 403`), which fails
+          # the whole daily publish. Authenticated = 5000/hour.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish to R2
         env:
