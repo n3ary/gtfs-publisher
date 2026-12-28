@@ -1,4 +1,4 @@
-<!-- synced from n3ary/standards@4175a47 on 2026-07-11 -->
+<!-- synced from n3ary/standards@4b16bd9 on 2026-12-28 -->
 <!-- do not edit locally; run scripts/vendor-standards.mjs to update -->
 
 # Repo settings
@@ -21,6 +21,12 @@ Apply the following protection to every repo's `main` branch. PR-only access to 
 | Required status checks | per-repo | Whatever the repo's CI already runs (`validate`, shared `/ ASCII-only check`, shared `/ Standards drift check` for repos that use the shared workflows). For repos with no CI, leave empty. |
 
 API quirk worth knowing: branch protection is **PUT** only (not PATCH). The payload also requires `required_status_checks` in the body — pass `null` to disable. See the [GitHub REST API docs](https://docs.github.com/en/rest/branches/branch-protection).
+
+### Repos that deliberately require no status checks
+
+`n3ary/branding` requires **no** status checks on `main`. Its PR checks still run and stay visible on the PR (`ASCII-only`, plus a `validate` job that type-checks, builds the assets and verifies the artefacts); they simply do not block the merge.
+
+This is a deliberate exception, recorded here so it does not read as drift the next time someone audits branch protection across the org. It is also the weakest protection in the org, and it is worth revisiting if `branding` ever grows a deploy that consumes `main` directly or a package that gets published from it.
 
 ## Merge strategy
 
@@ -55,17 +61,62 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    groups:
+      npm-minor-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
 ```
+
+**Why grouped.** Every npm bump rewrites `pnpm-lock.yaml`, so a repo with ten open Dependabot PRs turns into ten rounds of "merge one, rebase the rest, wait for checks" under strict branch protection. One grouped PR per ecosystem per week collapses that to a single PR per repo.
+
+Two things deliberately stay out of the group:
+
+- **Major updates**, so each one still gets an individual review.
+- **Security updates**, because Dependabot only applies `groups` to version updates.
+
+The trade-off is that one bad bump in the group blocks the rest of the group until it is fixed or excluded. That is the intended behaviour: CI validates the group as a whole, and a red group is a real signal.
 
 For repos without a `package.json` (e.g. the static `n3ary/website`, the `n3ary/branding` assets repo, `n3ary/actions` reusable workflows), drop the `npm` block and keep only the `github-actions` block.
 
 `dependabot.yml` is per-repo and is **not** vendored by the sync workflow — the shared `/ Standards drift check` verifies the standard file itself, not the per-repo config. Each repo's `dependabot.yml` is its own responsibility.
+
+### Merging Dependabot PRs
+
+- **Never click "Update branch" on a Dependabot PR**, and never call `PUT /repos/{owner}/{repo}/pulls/{n}/update-branch` on one. The merge commit makes Dependabot treat the branch as edited by a human, and from then on it refuses to rebase it: *"Looks like this PR has been edited by someone other than Dependabot"*. The PR can then only be rescued with `@dependabot recreate` (which discards the edits) or by rebuilding the branch by hand.
+- When a Dependabot branch has to catch up with `main`, comment **`@dependabot rebase`**, but only while the branch is untouched, so this has to happen *instead of* updating the branch, not after. Dependabot rewrites the lockfile itself, which is always correct; a hand-merged lockfile is not.
+- Enable auto-merge (`gh pr merge --auto --squash`) rather than merging by hand. With 0 required reviews and grouped updates, a whole sweep is then unattended.
+- A green PR that will not merge is almost always just behind `main`: strict branch protection requires an up-to-date branch. Rebase it, do not update it.
+
+## Cross-repo policy drift check
+
+`dependabot.yml` and the pnpm policy keys cannot be vendored: their contents differ per repo (which ecosystems exist, which registries are needed, which packages are overridden). So they are checked instead of copied.
+
+`scripts/check-policy.mjs` in `n3ary/standards` reads every repo in `scripts/policy-repos.json` through the GitHub API and asserts the invariants that must hold everywhere:
+
+- a `dependabot.yml` exists whenever the repo has a `package.json` or workflows, with an entry per ecosystem it actually has;
+- every update entry groups minor and patch updates;
+- repos that depend on `@n3ary/*` resolve that scope through the `github-npm` registry entry, and set `trustPolicy: off` (their tarballs are re-signed on publish, so pnpm's live re-verification disagrees with the lockfile for a while after every publish);
+- every `pnpm-workspace.yaml` has an `allowBuilds:` block.
+
+The `[check] cross-repo policy drift` workflow runs it weekly, on manual dispatch, and whenever the checker itself changes. Drift opens (or comments on) an issue in `n3ary/standards`; it does not open PRs in the drifting repo, because the fix is usually a judgement call about that repo's setup.
+
+Run it locally with `node scripts/check-policy.mjs` (needs `gh auth`), or against one repo with `node scripts/check-policy.mjs n3ary/app`.
 
 ## Secret scanning
 
