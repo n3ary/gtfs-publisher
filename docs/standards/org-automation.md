@@ -1,4 +1,4 @@
-<!-- synced from n3ary/standards@4175a47 on 2026-07-11 -->
+<!-- synced from n3ary/standards@92b4bf7 on 2026-12-28 -->
 <!-- do not edit locally; run scripts/vendor-standards.mjs to update -->
 
 # Org automation: the release bot
@@ -17,6 +17,7 @@ On every `pull_request: closed` event with `merged == true`, the bot:
 6. Commits the version bump to the new branch (a single commit covering all bumped `package.json` files in the repo).
 7. Opens a pull request from the new branch to `main`, titled `chore(release): <version>`.
 8. Enables **auto-merge** on the pull request.
+9. On the next run, if a release PR is still open **and** `main` has moved past it, closes that PR with an explanatory comment, deletes its branch, and opens a fresh one from the current `main` (see below).
 
 The PR is a normal contributor PR. With 0 required reviews (n3ary's branch protection standard), auto-merge fires as soon as the required status checks pass. The version lands on `main` within ~10-30 seconds of the original PR merge, without any human click.
 
@@ -40,6 +41,19 @@ The bot is a Cloudflare Worker. Source: `n3ary/release-bot/src/`. Deploy: `wrang
 - **Bypass the review / checks path.** The version-bump PR goes through the normal review + status-checks path with the bot acting as a contributor. No org-level bypass-actor rule, no admin override, no direct-push privilege. The audit trail is the same as any other contributor PR.
 - **Publish to npm, push a container image, or deploy.** Those are per-consumer workflows with repo-specific secrets. The bot is version-management only.
 - **Resolve merge conflicts.** If the bot's commit fails (e.g. the branch ref was updated by a concurrent run), the bot retries with the latest state. Bounded retries; after N failures it surfaces an alert.
+
+## Stale release PRs
+
+A release PR is built on top of one merge commit. If another PR lands on `main` before it merges, the release PR is behind, and branch protection requires an up-to-date branch, so it can never merge. The bot is the only writer of `release/calver-*` branches, so nothing else can refresh it either.
+
+The bot therefore treats "an open release PR exists" as two different cases:
+
+- **Still based on the tip of `main`** - a duplicate webhook or a retry after a partial failure. The run no-ops.
+- **`main` has moved past it** - the PR is superseded: closed with a comment explaining why, its branch deleted, and a fresh release PR opened from the merge that triggered the run.
+
+Staleness is decided by comparing the release commit's parent with the tip of the default branch. If that comparison fails for any reason, the bot treats the PR as current and does nothing: an unknown state must never close a PR.
+
+Before this existed, one stale release PR froze releases for the whole repo, because the idempotency guard short-circuited every later run until a human noticed.
 
 ## Where it lives
 
