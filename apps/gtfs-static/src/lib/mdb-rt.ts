@@ -19,8 +19,9 @@
  *   sa → service_alerts
  *
  * Auth: optionally honors GITHUB_TOKEN (set in CI for higher rate limit).
- * Without a token: 60 requests/hour to api.github.com — well under our
- * 1-call-per-run usage.
+ * Without a token: 60 requests/hour to api.github.com, which shared
+ * runner IPs blow through - the fetch is retried with backoff for that
+ * reason, and the workflows pass GITHUB_TOKEN so the cap is 5000/hour.
  */
 
 const TREE_URL = 'https://api.github.com/repos/MobilityData/mobility-database-catalogs/git/trees/main?recursive=1';
@@ -45,7 +46,7 @@ type TransitousSource = {
   'mdb-id'?: string | number;
 };
 
-import { UA, fetchJson } from './http.js';
+import { UA, fetchJsonWithRetry } from './http.js';
 
 function ghHeaders(): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/vnd.github.v3+json' };
@@ -70,7 +71,19 @@ async function getRtCatalogPaths(): Promise<string[]> {
     _treeCache = [];
     return _treeCache;
   }
-  const tree = (await fetchJson(TREE_URL, ghHeaders())) as GhTreeResponse;
+  // One call per run, but it is the call that takes the whole
+  // pipeline down when api.github.com rate-limits the runner
+  // (HTTP 403). Retry a few times with backoff before giving up;
+  // see fetchJsonWithRetry for what is and isn't retried.
+  const tree = (await fetchJsonWithRetry(TREE_URL, ghHeaders(), {
+    attempts: 4,
+    onRetry: ({ attempt, attempts, status, delayMs }) => {
+      console.warn(
+        `[mdb-rt] catalog tree fetch failed (HTTP ${status ?? 'network'}); ` +
+          `retry ${attempt}/${attempts - 1} in ${delayMs}ms`,
+      );
+    },
+  })) as GhTreeResponse;
   _treeCache = (tree.tree ?? [])
     .filter((n) => n.type === 'blob'
       && typeof n.path === 'string'
